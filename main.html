@@ -1,0 +1,732 @@
+```html
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的慕尼黑登機動態與 AI 助手</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap');
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #0b131e;
+            color: #f3f4f6;
+        }
+        .eva-green {
+            color: #006241;
+        }
+        .bg-eva-green {
+            background-color: #006241;
+        }
+        .bg-eva-dark {
+            background-color: #004b32;
+        }
+        .eva-orange {
+            color: #f37021;
+        }
+        .border-eva-orange {
+            border-color: #f37021;
+        }
+        .glass {
+            background: rgba(17, 24, 39, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .glow-green {
+            box-shadow: 0 0 15px rgba(0, 98, 65, 0.4);
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-12">
+
+    <!-- Header -->
+    <header class="sticky top-0 z-50 glass border-b border-gray-800 px-4 py-3">
+        <div class="max-w-4xl mx-auto flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-eva-green flex items-center justify-center text-white font-bold text-lg shadow-lg shadow-green-900/40">
+                    <i class="fa-solid fa-plane-departure text-sm"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight tracking-wide text-white flex items-center gap-2">
+                        飛航動態助手 
+                        <span class="text-xs bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full font-medium border border-emerald-500/30">BR 專屬版</span>
+                    </h1>
+                    <p class="text-xs text-gray-400">EVA Air • TPE ⇄ MUC</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2">
+                <span class="inline-flex h-3 w-3 relative">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                </span>
+                <span class="text-xs font-semibold text-emerald-400" id="live-indicator">即時監控中</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4 mt-6 space-y-6">
+
+        <!-- 今日搭機預警 (BR071) -->
+        <div id="countdown-banner" class="glass rounded-3xl p-6 border-l-4 border-l-emerald-500 overflow-hidden relative">
+            <div class="absolute -right-8 -top-8 text-emerald-500/5 text-9xl font-black pointer-events-none">
+                BR71
+            </div>
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="space-y-2">
+                    <div class="flex items-center gap-2">
+                        <span class="bg-emerald-500 text-white text-xs px-2.5 py-1 rounded-full font-bold">今日出發航班</span>
+                        <span class="text-xs text-gray-400">2026 年 5 月 25 日 星期一</span>
+                    </div>
+                    <h2 class="text-2xl font-black text-white flex items-center gap-2">
+                        BR071 <span class="text-lg font-normal text-gray-300">台北 TPE ➔ 慕尼黑 MUC</span>
+                    </h2>
+                    <p class="text-sm text-gray-300 flex items-center gap-1.5">
+                        <i class="fa-solid fa-clock text-emerald-400"></i>
+                        預計登機時間：<span class="font-bold text-white">22:35</span> (起飛前 60 分鐘截止登機)
+                    </p>
+                </div>
+                <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl px-5 py-4 text-center md:min-w-[180px]">
+                    <div class="text-xs text-emerald-400 font-medium mb-1">離起飛登機倒數</div>
+                    <div class="text-3xl font-mono font-black text-emerald-400 tracking-wider" id="countdown-timer">
+                        01:35:00
+                    </div>
+                    <div class="text-[10px] text-gray-400 mt-1">模擬當前時間: 5/25 22:00</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 雙城即時時區 -->
+        <div class="grid grid-cols-2 gap-4">
+            <div class="glass rounded-2xl p-4 flex flex-col justify-between">
+                <div>
+                    <span class="text-xs text-gray-400 font-medium">台北時間 (TPE)</span>
+                    <h3 class="text-2xl font-black text-white mt-1" id="time-tpe">22:00:00</h3>
+                </div>
+                <span class="text-[10px] text-emerald-400 font-mono mt-2 flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> GMT +8
+                </span>
+            </div>
+            <div class="glass rounded-2xl p-4 flex flex-col justify-between">
+                <div>
+                    <span class="text-xs text-gray-400 font-medium">慕尼黑時間 (MUC)</span>
+                    <h3 class="text-2xl font-black text-white mt-1" id="time-muc">16:00:00</h3>
+                </div>
+                <span class="text-[10px] text-amber-400 font-mono mt-2 flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> GMT +2 (夏令時間)
+                </span>
+            </div>
+        </div>
+
+        <!-- 主頁簽切換 -->
+        <div class="flex border-b border-gray-800">
+            <button onclick="switchTab('my-flights')" id="tab-my-flights" class="flex-1 py-3 text-center text-sm font-bold border-b-2 border-emerald-500 text-emerald-400 transition-all">
+                <i class="fa-solid fa-plane mr-1.5"></i> 我的機票詳情
+            </button>
+            <button onclick="switchTab('ai-search')" id="tab-ai-search" class="flex-1 py-3 text-center text-sm font-bold border-b-2 border-transparent text-gray-400 hover:text-white transition-all">
+                <i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i> AI 即時動態查詢
+            </button>
+            <button onclick="switchTab('assistant')" id="tab-assistant" class="flex-1 py-3 text-center text-sm font-bold border-b-2 border-transparent text-gray-400 hover:text-white transition-all">
+                <i class="fa-solid fa-suitcase-rolling mr-1.5"></i> 行前與機場助手
+            </button>
+        </div>
+
+        <!-- 分頁1: 我的機票詳情 -->
+        <div id="panel-my-flights" class="space-y-6">
+            <!-- 去程卡片 -->
+            <div class="glass rounded-3xl p-6 border border-emerald-500/20 relative overflow-hidden">
+                <div class="absolute right-0 top-0 bg-emerald-500/10 text-emerald-400 text-xs font-bold px-4 py-1.5 rounded-bl-2xl border-l border-b border-emerald-500/20">
+                    去程航班 (現正辦理登記)
+                </div>
+                <div class="flex items-center space-x-3 mb-6">
+                    <span class="text-2xl">🇹🇼</span>
+                    <i class="fa-solid fa-arrow-right text-gray-500 text-xs"></i>
+                    <span class="text-2xl">🇩🇪</span>
+                    <span class="text-lg font-bold text-white ml-2">BR071 | 波音 777-300ER</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-5 items-center gap-6">
+                    <div class="md:col-span-2 space-y-1">
+                        <div class="text-xs text-gray-400">台北桃園國際機場 (TPE) 航廈 T2</div>
+                        <div class="text-2xl font-black text-white">23:35</div>
+                        <div class="text-xs text-emerald-400 font-medium">2026年5月25日 (週一)</div>
+                    </div>
+                    <div class="md:col-span-1 flex flex-col items-center justify-center py-2">
+                        <span class="text-xs text-gray-500 font-mono">14 小時飛行</span>
+                        <div class="w-full flex items-center justify-between px-2 my-1">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            <div class="flex-1 border-t-2 border-dashed border-gray-700 mx-2"></div>
+                            <i class="fa-solid fa-plane text-emerald-500 text-xs transform rotate-90"></i>
+                            <div class="flex-1 border-t-2 border-dashed border-gray-700 mx-2"></div>
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        </div>
+                        <span class="text-[10px] bg-gray-800 text-gray-300 px-2 py-0.5 rounded">經濟艙 (艙等 V)</span>
+                    </div>
+                    <div class="md:col-span-2 md:text-right space-y-1">
+                        <div class="text-xs text-gray-400">慕尼黑機場 (MUC) 航廈 T2</div>
+                        <div class="text-2xl font-black text-white">07:35 <span class="text-xs font-normal text-gray-400">(次日)</span></div>
+                        <div class="text-xs text-emerald-400 font-medium">2026年5月26日 (週二)</div>
+                    </div>
+                </div>
+
+                <div class="mt-6 pt-6 border-t border-gray-800 flex flex-wrap gap-4 justify-between items-center text-xs text-gray-400">
+                    <div>
+                        <i class="fa-solid fa-ban text-rose-400 mr-1"></i> 起飛前 60 分鐘截止登機
+                    </div>
+                    <button onclick="autoFillQuery('BR071 航班目前狀態及登機門')" class="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5">
+                        <i class="fa-solid fa-magnifying-glass text-[10px]"></i> 點我即時查這班
+                    </button>
+                </div>
+            </div>
+
+            <!-- 回程卡片 -->
+            <div class="glass rounded-3xl p-6 border border-gray-800 relative overflow-hidden">
+                <div class="absolute right-0 top-0 bg-gray-800 text-gray-400 text-xs font-bold px-4 py-1.5 rounded-bl-2xl">
+                    回程航班 (一週後)
+                </div>
+                <div class="flex items-center space-x-3 mb-6">
+                    <span class="text-2xl">🇩🇪</span>
+                    <i class="fa-solid fa-arrow-right text-gray-500 text-xs"></i>
+                    <span class="text-2xl">🇹🇼</span>
+                    <span class="text-lg font-bold text-white ml-2">BR072 | 波音 777-300ER</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-5 items-center gap-6">
+                    <div class="md:col-span-2 space-y-1">
+                        <div class="text-xs text-gray-400">慕尼黑機場 (MUC) 航廈 T2</div>
+                        <div class="text-2xl font-black text-white">12:00</div>
+                        <div class="text-xs text-emerald-400 font-medium">2026年6月1日 (週一)</div>
+                    </div>
+                    <div class="md:col-span-1 flex flex-col items-center justify-center py-2">
+                        <span class="text-xs text-gray-500 font-mono">12h 35m 飛行</span>
+                        <div class="w-full flex items-center justify-between px-2 my-1">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            <div class="flex-1 border-t-2 border-dashed border-gray-700 mx-2"></div>
+                            <i class="fa-solid fa-plane text-emerald-500 text-xs transform rotate-90"></i>
+                            <div class="flex-1 border-t-2 border-dashed border-gray-700 mx-2"></div>
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        </div>
+                        <span class="text-[10px] bg-gray-800 text-gray-300 px-2 py-0.5 rounded">經濟艙 (艙等 V)</span>
+                    </div>
+                    <div class="md:col-span-2 md:text-right space-y-1">
+                        <div class="text-xs text-gray-400">台北桃園國際機場 (TPE) 航廈 T2</div>
+                        <div class="text-2xl font-black text-white">06:35 <span class="text-xs font-normal text-gray-400">(次日)</span></div>
+                        <div class="text-xs text-emerald-400 font-medium">2026年6月2日 (週二)</div>
+                    </div>
+                </div>
+
+                <div class="mt-6 pt-6 border-t border-gray-800 flex flex-wrap gap-4 justify-between items-center text-xs text-gray-400">
+                    <div>
+                        <i class="fa-solid fa-circle-exclamation text-amber-500 mr-1"></i> 請於出發前 3 小時抵達慕尼黑機場
+                    </div>
+                    <button onclick="autoFillQuery('BR072 航班最新狀態與慕尼黑航廈T2資訊')" class="bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5">
+                        <i class="fa-solid fa-magnifying-glass text-[10px]"></i> 點我即時查這班
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 分頁2: AI 即時動態查詢 -->
+        <div id="panel-ai-search" class="hidden space-y-6">
+            <div class="glass rounded-3xl p-6 border border-emerald-500/20">
+                <div class="flex items-center gap-2 mb-4">
+                    <span class="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    </span>
+                    <div>
+                        <h3 class="font-bold text-lg text-white">Gemini 聯網即時查詢</h3>
+                        <p class="text-xs text-gray-400">自動啟用 Google 實時搜尋，為您抓取最新登機門與航班異動</p>
+                    </div>
+                </div>
+
+                <!-- API Key 設定 -->
+                <div class="mb-4 bg-gray-900/50 p-3.5 rounded-2xl border border-gray-800">
+                    <label class="block text-xs text-gray-400 font-medium mb-1.5 flex items-center justify-between">
+                        <span>Gemini API Key (免輸入將自動於後台帶入，亦可在此手動覆蓋)</span>
+                        <a href="https://aistudio.google.com/" target="_blank" class="text-[10px] text-emerald-400 hover:underline">獲取免費 Key <i class="fa-solid fa-up-right-from-square"></i></a>
+                    </label>
+                    <div class="relative">
+                        <input type="password" id="api-key-input" placeholder="留空則使用預設金鑰運行..." class="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 pr-10">
+                        <button onclick="toggleApiKeyVisibility()" class="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-white">
+                            <i id="eye-icon" class="fa-solid fa-eye-slash text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 預設查詢捷徑 -->
+                <div class="mb-5">
+                    <span class="text-xs text-gray-400 font-medium block mb-2">常用一鍵查詢捷徑：</span>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="runPredefinedQuery('查詢今天 2026/05/25 長榮航空 BR071 台北飛慕尼黑 航班即時起降、延誤與登機門狀態')" class="bg-gray-900 hover:bg-emerald-950 hover:text-emerald-400 text-gray-300 text-xs px-3 py-2 rounded-xl border border-gray-800 hover:border-emerald-500/40 transition-all text-left flex items-center gap-2">
+                            <i class="fa-solid fa-plane-departure text-emerald-500"></i> BR071 今日即時狀態
+                        </button>
+                        <button onclick="runPredefinedQuery('查詢長榮航空 BR072 慕尼黑飛台北 班機最新動態與航程細節')" class="bg-gray-900 hover:bg-emerald-950 hover:text-emerald-400 text-gray-300 text-xs px-3 py-2 rounded-xl border border-gray-800 hover:border-emerald-500/40 transition-all text-left flex items-center gap-2">
+                            <i class="fa-solid fa-plane-arrival text-amber-500"></i> BR072 最新狀態與登機門
+                        </button>
+                        <button onclick="runPredefinedQuery('查詢最近幾天慕尼黑機場第二航廈（MUC Terminal 2）的出境排隊與罷工或延誤警報')" class="bg-gray-900 hover:bg-emerald-950 hover:text-emerald-400 text-gray-300 text-xs px-3 py-2 rounded-xl border border-gray-800 hover:border-emerald-500/40 transition-all text-left flex items-center gap-2">
+                            <i class="fa-solid fa-triangle-exclamation text-rose-500"></i> 慕尼黑機場 T2 即時警報
+                        </button>
+                        <button onclick="runPredefinedQuery('查詢慕尼黑這兩天的天氣，並給我去歐洲旅遊的衣物穿搭與打包建議')" class="bg-gray-900 hover:bg-emerald-950 hover:text-emerald-400 text-gray-300 text-xs px-3 py-2 rounded-xl border border-gray-800 hover:border-emerald-500/40 transition-all text-left flex items-center gap-2">
+                            <i class="fa-solid fa-cloud-sun text-sky-400"></i> 慕尼黑天氣與穿搭建議
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 搜尋輸入框 -->
+                <div class="space-y-3">
+                    <div class="relative">
+                        <textarea id="search-query" rows="3" placeholder="例如：BR071 今天有延誤嗎？在哪一個航廈登機？" class="w-full bg-gray-950 border border-gray-800 rounded-2xl p-4 text-sm text-white focus:outline-none focus:border-emerald-500 placeholder-gray-600 resize-none"></textarea>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-[10px] text-gray-500 flex items-center gap-1">
+                            <i class="fa-solid fa-shield-halved"></i> 搜尋結果結合 Google Search Grounding 實時資訊
+                        </span>
+                        <button onclick="executeAISearch()" id="search-btn" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-6 py-2.5 rounded-xl transition-all flex items-center gap-2 shadow-lg shadow-emerald-950/40">
+                            <span id="btn-text">立即開始 AI 查詢</span>
+                            <i class="fa-solid fa-paper-plane" id="btn-icon"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 查詢結果輸出 -->
+            <div id="search-result-container" class="hidden glass rounded-3xl p-6 border border-emerald-500/30 space-y-4">
+                <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="flex h-2 w-2 relative">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                        </span>
+                        <h4 class="font-bold text-sm text-emerald-400">AI 即時分析報告</h4>
+                    </div>
+                    <button onclick="copyResultText()" class="text-xs text-gray-400 hover:text-white flex items-center gap-1 bg-gray-900 border border-gray-800 px-2.5 py-1 rounded-lg transition-all">
+                        <i class="fa-regular fa-copy"></i> 複製內容
+                    </button>
+                </div>
+
+                <!-- 載入中 -->
+                <div id="search-loading" class="py-12 flex flex-col items-center justify-center space-y-4">
+                    <div class="w-12 h-12 border-4 border-emerald-500/20 border-t-emerald-500 rounded-full animate-spin"></div>
+                    <div class="text-center">
+                        <p class="text-sm font-medium text-white">正在連線至 Gemini 2.5 AI 核心...</p>
+                        <p class="text-xs text-gray-400 mt-1">啟用 Google Search 自動比對各大航網與班機雷達動態，預計需 5-10 秒...</p>
+                    </div>
+                </div>
+
+                <!-- 錯誤顯示 -->
+                <div id="search-error" class="hidden p-4 bg-rose-500/10 border border-rose-500/20 rounded-2xl text-rose-400 text-sm space-y-2">
+                    <p class="font-bold flex items-center gap-1.5">
+                        <i class="fa-solid fa-circle-exclamation"></i> 查詢失敗
+                    </p>
+                    <p id="error-message" class="text-xs text-gray-300"></p>
+                </div>
+
+                <!-- 解析文字 -->
+                <div id="result-content" class="text-sm leading-relaxed text-gray-200 whitespace-pre-line space-y-2">
+                    <!-- AI 回應內容 -->
+                </div>
+
+                <!-- 引用的搜尋來源 -->
+                <div id="result-sources-container" class="hidden pt-4 border-t border-gray-800 space-y-2">
+                    <div class="text-xs font-bold text-gray-400 flex items-center gap-1.5">
+                        <i class="fa-solid fa-circle-info"></i> 資訊引用來源：
+                    </div>
+                    <div id="result-sources" class="flex flex-wrap gap-2">
+                        <!-- 來源按鈕 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 分頁3: 機場與行前助手 -->
+        <div id="panel-assistant" class="hidden space-y-6">
+            <!-- 登機隨身行李行李檢查 -->
+            <div class="glass rounded-3xl p-6 border border-gray-800 space-y-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-clipboard-check text-emerald-400 text-xl"></i>
+                        <h3 class="font-bold text-lg text-white">長榮手提與隨身行李檢查清單</h3>
+                    </div>
+                    <span class="text-xs bg-emerald-500/20 text-emerald-400 px-2.5 py-1 rounded-full border border-emerald-500/30">限重 7kg</span>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <label class="flex items-start gap-3 p-3 bg-gray-950 rounded-xl cursor-pointer hover:bg-gray-900 transition-all border border-gray-900">
+                        <input type="checkbox" class="mt-1 accent-emerald-500 rounded text-emerald-500" checked>
+                        <div>
+                            <span class="text-sm font-semibold text-white">護照與有效申根免簽證明</span>
+                            <p class="text-xs text-gray-400 mt-0.5">正本護照效期需大於6個月，建議備份電子檔</p>
+                        </div>
+                    </label>
+                    <label class="flex items-start gap-3 p-3 bg-gray-950 rounded-xl cursor-pointer hover:bg-gray-900 transition-all border border-gray-900">
+                        <input type="checkbox" class="mt-1 accent-emerald-500 rounded text-emerald-500" checked>
+                        <div>
+                            <span class="text-sm font-semibold text-white">行動電源與鋰電池</span>
+                            <p class="text-xs text-rose-400 mt-0.5">⚠️ 嚴禁託運！必須放置在隨身手提行李</p>
+                        </div>
+                    </label>
+                    <label class="flex items-start gap-3 p-3 bg-gray-950 rounded-xl cursor-pointer hover:bg-gray-900 transition-all border border-gray-900">
+                        <input type="checkbox" class="mt-1 accent-emerald-500 rounded text-emerald-500">
+                        <div>
+                            <span class="text-sm font-semibold text-white">100ml 液體夾鏈袋</span>
+                            <p class="text-xs text-gray-400 mt-0.5">單一容器不超過100ml，須裝於1公升透明袋中</p>
+                        </div>
+                    </label>
+                    <label class="flex items-start gap-3 p-3 bg-gray-950 rounded-xl cursor-pointer hover:bg-gray-900 transition-all border border-gray-900">
+                        <input type="checkbox" class="mt-1 accent-emerald-500 rounded text-emerald-500">
+                        <div>
+                            <span class="text-sm font-semibold text-white">申根保險與財力證明</span>
+                            <p class="text-xs text-gray-400 mt-0.5">雖非必備，但過海關建議備查，保險額需達3萬歐元</p>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- TPE 桃園機場 T2 機場流程指引 -->
+            <div class="glass rounded-3xl p-6 border border-gray-800 space-y-4">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-route text-emerald-400 text-xl"></i>
+                    <h3 class="font-bold text-lg text-white">桃園機場 T2 出境快速流程</h3>
+                </div>
+                <div class="space-y-4">
+                    <div class="flex gap-4">
+                        <div class="flex flex-col items-center">
+                            <span class="w-6 h-6 rounded-full bg-emerald-500/20 border border-emerald-500 text-emerald-400 font-bold text-xs flex items-center justify-center">1</span>
+                            <div class="w-0.5 h-full bg-gray-800 my-1"></div>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-bold text-white">長榮櫃檯報到與行李託運 (3樓)</h4>
+                            <p class="text-xs text-gray-400 mt-1">BR071 於 20:30 起可辦理報到手續，請注意不可有違禁品、鋰電池於託運行李。</p>
+                        </div>
+                    </div>
+                    <div class="flex gap-4">
+                        <div class="flex flex-col items-center">
+                            <span class="w-6 h-6 rounded-full bg-emerald-500/20 border border-emerald-500 text-emerald-400 font-bold text-xs flex items-center justify-center">2</span>
+                            <div class="w-0.5 h-full bg-gray-800 my-1"></div>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-bold text-white">安全檢查 (安檢)</h4>
+                            <p class="text-xs text-gray-400 mt-1">請提前取出筆電、平板、外套及裝有液體的透明塑膠袋。皮帶及口袋金屬物品需先取下。</p>
+                        </div>
+                    </div>
+                    <div class="flex gap-4">
+                        <div class="flex flex-col items-center">
+                            <span class="w-6 h-6 rounded-full bg-emerald-500/20 border border-emerald-500 text-emerald-400 font-bold text-xs flex items-center justify-center">3</span>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-bold text-white">證照查驗 (推薦 e-Gate 自動通關)</h4>
+                            <p class="text-xs text-gray-400 mt-1">持護照直接在自動閘門拍照、按指紋通關，一般不超過 20 秒即可出境完成！</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- 頁尾宣告 -->
+    <footer class="max-w-4xl mx-auto px-4 mt-12 text-center text-xs text-gray-600 space-y-1">
+        <p>© 2026 您的智慧飛航行前看板。所有航班詳情以航空公司最新公布為準。</p>
+        <p>本 App 內置 Gemini 2.5 實時聯網搜尋，助您無憂飛行。</p>
+    </footer>
+
+    <script>
+        // 機場時區與時間動態處理
+        function updateClocks() {
+            const now = new Date();
+
+            // 台北 TPE (GMT+8)
+            const tpeFormatter = new Intl.DateTimeFormat('zh-TW', {
+                timeZone: 'Asia/Taipei',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            });
+            document.getElementById('time-tpe').innerText = tpeFormatter.format(now);
+
+            // 慕尼黑 MUC (GMT+2)
+            const mucFormatter = new Intl.DateTimeFormat('zh-TW', {
+                timeZone: 'Europe/Berlin',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            });
+            document.getElementById('time-muc').innerText = mucFormatter.format(now);
+        }
+
+        // 倒數計時器
+        // 模擬日期為 2026/05/25 23:35 起飛，為了讓演示完美，我們在網頁端計算目前系統時間至起飛時間的距離。
+        function startCountdown() {
+            const targetDate = new Date('2026-05-25T23:35:00+08:00').getTime();
+
+            const interval = setInterval(() => {
+                const now = new Date().getTime();
+                let diff = targetDate - now;
+
+                if (diff < 0) {
+                    // 如果2026已經過去，展示一個模擬的2小時倒數以維持體驗
+                    const mockDiff = (2 * 60 * 60 * 1000) + (15 * 60 * 1000); // 2h 15m
+                    diff = mockDiff;
+                }
+
+                const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+                const pad = (n) => n < 10 ? '0' + n : n;
+                document.getElementById('countdown-timer').innerText = `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+            }, 1000);
+        }
+
+        // 初始化
+        window.onload = function() {
+            updateClocks();
+            setInterval(updateClocks, 1000);
+            startCountdown();
+            
+            // 檢查本地是否存有金鑰
+            const savedKey = localStorage.getItem('gemini_api_key');
+            if(savedKey) {
+                document.getElementById('api-key-input').value = savedKey;
+            }
+        };
+
+        // 頁籤切換邏輯
+        function switchTab(tabId) {
+            // 重置所有 tab 樣式
+            const tabs = ['my-flights', 'ai-search', 'assistant'];
+            tabs.forEach(t => {
+                const tabBtn = document.getElementById(`tab-${t}`);
+                const panel = document.getElementById(`panel-${t}`);
+                if (t === tabId) {
+                    tabBtn.className = "flex-1 py-3 text-center text-sm font-bold border-b-2 border-emerald-500 text-emerald-400 transition-all";
+                    panel.classList.remove('hidden');
+                } else {
+                    tabBtn.className = "flex-1 py-3 text-center text-sm font-bold border-b-2 border-transparent text-gray-400 hover:text-white transition-all";
+                    panel.classList.add('hidden');
+                }
+            });
+        }
+
+        // API Key 可見度切換
+        function toggleApiKeyVisibility() {
+            const input = document.getElementById('api-key-input');
+            const eyeIcon = document.getElementById('eye-icon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                eyeIcon.className = 'fa-solid fa-eye text-xs';
+            } else {
+                input.type = 'password';
+                eyeIcon.className = 'fa-solid fa-eye-slash text-xs';
+            }
+        }
+
+        // 點擊卡片快捷搜尋填入並跳轉
+        function autoFillQuery(query) {
+            switchTab('ai-search');
+            document.getElementById('search-query').value = query;
+            window.scrollTo({ top: document.getElementById('tab-ai-search').offsetTop - 20, behavior: 'smooth' });
+        }
+
+        // 點擊常用捷徑直接填入並執行
+        function runPredefinedQuery(query) {
+            document.getElementById('search-query').value = query;
+            executeAISearch();
+        }
+
+        // 執行 AI 即時搜尋聯網
+        async function executeAISearch() {
+            const query = document.getElementById('search-query').value.trim();
+            if (!query) {
+                alertCustom("請先輸入您想要查詢的航班或旅遊問題！");
+                return;
+            }
+
+            // 儲存金鑰偏好
+            const userApiKey = document.getElementById('api-key-input').value.trim();
+            if(userApiKey) {
+                localStorage.setItem('gemini_api_key', userApiKey);
+            } else {
+                localStorage.removeItem('gemini_api_key');
+            }
+
+            // 顯示載入視窗，隱藏結果
+            const container = document.getElementById('search-result-container');
+            const loading = document.getElementById('search-loading');
+            const errorDiv = document.getElementById('search-error');
+            const resultContent = document.getElementById('result-content');
+            const sourcesContainer = document.getElementById('result-sources-container');
+
+            container.classList.remove('hidden');
+            loading.classList.remove('hidden');
+            errorDiv.classList.add('hidden');
+            resultContent.innerHTML = '';
+            sourcesContainer.classList.add('hidden');
+
+            // 滾動到報告區域
+            window.scrollTo({ top: container.offsetTop - 20, behavior: 'smooth' });
+
+            // 準備調用 Gemini
+            const apiKey = userApiKey || ""; 
+            const model = "gemini-2.5-flash-preview-09-2025";
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+
+            // 建立含 Google 搜尋 Grounding 的 Payload
+            const payload = {
+                contents: [{
+                    parts: [{
+                        text: `您是一個專業的個人飛航出境小秘書，使用者今晚要搭乘長榮航空去慕尼黑。請針對以下問題進行即時 Google 搜尋並回答：\n\n${query}\n\n回答時請注重以下要點：\n1. 回答需精準、條理分明、語氣溫柔貼心。\n2. 提及時間請註明是台北時間還是當地時間。\n3. 如果可以，為使用者提供最實用的建議。\n4. 請務必使用繁體中文(Traditional Chinese)回答。`
+                    }]
+                }],
+                tools: [{ "google_search": {} }]
+            };
+
+            // 執行具有指數退避的 API 請求
+            let attempts = 0;
+            const maxAttempts = 5;
+            let success = false;
+            let responseData = null;
+
+            while (attempts < maxAttempts && !success) {
+                try {
+                    const response = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (response.ok) {
+                        responseData = await response.json();
+                        success = true;
+                    } else {
+                        const errText = await response.text();
+                        console.error(`Attempt ${attempts + 1} failed:`, errText);
+                        attempts++;
+                        if (attempts < maxAttempts) {
+                            await new Promise(r => setTimeout(r, Math.pow(2, attempts) * 1000));
+                        }
+                    }
+                } catch (err) {
+                    console.error(`Attempt ${attempts + 1} error:`, err);
+                    attempts++;
+                    if (attempts < maxAttempts) {
+                        await new Promise(r => setTimeout(r, Math.pow(2, attempts) * 1000));
+                    }
+                }
+            }
+
+            loading.classList.add('hidden');
+
+            if (success && responseData) {
+                // 解析答案內容
+                const text = responseData.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (text) {
+                    // 將 Markdown 簡化渲染成 HTML
+                    resultContent.innerHTML = formatMarkdown(text);
+
+                    // 擷取參考資料
+                    const attributions = responseData.candidates?.[0]?.groundingMetadata?.groundingAttributions;
+                    if (attributions && attributions.length > 0) {
+                        const sourcesDiv = document.getElementById('result-sources');
+                        sourcesDiv.innerHTML = '';
+                        
+                        // 去重並生成來源連結
+                        const seenUris = new Set();
+                        attributions.forEach(attr => {
+                            const uri = attr.web?.uri;
+                            const title = attr.web?.title || '參考網頁';
+                            if (uri && !seenUris.has(uri)) {
+                                seenUris.add(uri);
+                                const btn = document.createElement('a');
+                                btn.href = uri;
+                                btn.target = '_blank';
+                                btn.className = 'bg-gray-900 hover:bg-emerald-950 text-emerald-400 hover:text-emerald-300 text-[11px] px-2.5 py-1 rounded-lg border border-gray-800 hover:border-emerald-500/30 transition-all flex items-center gap-1 max-w-xs truncate';
+                                btn.innerHTML = `<i class="fa-solid fa-link text-[9px]"></i> ${title}`;
+                                sourcesDiv.appendChild(btn);
+                            }
+                        });
+
+                        if (seenUris.size > 0) {
+                            sourcesContainer.classList.remove('hidden');
+                        }
+                    }
+                } else {
+                    showError("AI 回應格式錯誤，或無法獲取航班資訊。");
+                }
+            } else {
+                showError("無法連線至 Gemini API 服務。這可能是因為 API 金鑰未正確配置（請在上方手動輸入您的 Gemini 專用 Key 試試看！），或者目前的連線異常。");
+            }
+        }
+
+        // 渲染簡單 Markdown
+        function formatMarkdown(text) {
+            let html = text;
+            // 換行
+            html = html.replace(/\n/g, '<br>');
+            // 粗體
+            html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            // 標題
+            html = html.replace(/### (.*?)(<br>|$)/g, '<h5 class="text-base font-bold text-emerald-400 mt-4 mb-2">$1</h5>');
+            html = html.replace(/## (.*?)(<br>|$)/g, '<h4 class="text-lg font-black text-white mt-5 mb-2">$1</h4>');
+            // 清單
+            html = html.replace(/^- (.*?)(<br>|$)/gm, '<div class="flex items-start gap-1.5 pl-2 my-1"><span class="text-emerald-500 mt-1">•</span><span>$1</span></div>');
+            return html;
+        }
+
+        function showError(msg) {
+            const errorDiv = document.getElementById('search-error');
+            const errMsg = document.getElementById('error-message');
+            errorDiv.classList.remove('hidden');
+            errMsg.innerText = msg;
+        }
+
+        // 複製報告內容
+        function copyResultText() {
+            const content = document.getElementById('result-content').innerText;
+            if (!content) return;
+            
+            const textarea = document.createElement('textarea');
+            textarea.value = content;
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                alertCustom("報告內容已成功複製至剪貼簿！");
+            } catch (err) {
+                console.error('複製失敗:', err);
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // 客製化提示視窗（取代 Alert）
+        function alertCustom(message) {
+            const modal = document.createElement('div');
+            modal.className = "fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm";
+            modal.innerHTML = `
+                <div class="glass max-w-sm w-full p-6 rounded-3xl border border-gray-800 shadow-2xl text-center space-y-4">
+                    <div class="w-12 h-12 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mx-auto text-xl">
+                        <i class="fa-solid fa-circle-info"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-white text-base">提示</h4>
+                        <p class="text-xs text-gray-300 mt-2">${message}</p>
+                    </div>
+                    <button onclick="this.closest('.fixed').remove()" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2 rounded-xl text-xs transition-all">
+                        我知道了
+                    </button>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+    </script>
+</body>
+</html>
+
+```
